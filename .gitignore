@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+
+# Virtual Environment
+venv/
+.env
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Database
+*.db
+
+# macOS
+.DS_Store
+
+# Node
+frontend/node_modules/
+
+# Vite
+frontend/dist/
+
+# Generated Vector Index
+backend/corpus.index
+
+# Optional generated PDFs
+backend/*_test.pdf
+
+# Cache
+.cache/

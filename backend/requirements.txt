@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+sentence-transformers
+faiss-cpu
+psycopg2-binary
+spacy
+google-genai
+python-dotenv
+PyMuPDF
+pydantic
+python-multipart
+numpy
+torch
