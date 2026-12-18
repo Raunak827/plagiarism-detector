@@ -6,10 +6,10 @@ Compare an English PDF with a collection of indexed documents. The report highli
 
 ## Restore the full project
 
-Use Git to clone the full source branch. The default branch contains an earlier version. The separate `codex/render-free` branch runs the password-protected hosted demo.
+The default branch, `main`, contains the full project. The separate `codex/render-free` branch runs the password-protected hosted demo.
 
 ```sh
-git clone --single-branch --branch codex/full-project https://github.com/Raunak827/plagiarism-detector.git
+git clone https://github.com/Raunak827/plagiarism-detector.git
 cd plagiarism-detector
 ```
 
