@@ -36,3 +36,10 @@ backend/*_test.pdf
 
 # Cache
 .cache/
+.venv/
+.env.*
+!.env.example
+.pytest_cache/
+*.index
+
+.local/

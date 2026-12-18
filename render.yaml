@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: raunak-plagiarism-detector
+    runtime: docker
+    plan: free
+    branch: codex/render-free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: REVIEW_PASSWORD
+        generateValue: true
+      - key: MAX_PDF_MB
+        value: "5"
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash

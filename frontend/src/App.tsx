@@ -1,100 +1,62 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { analyzeDocument, type AnalyzeResponse } from './api';
 import { DocumentViewer } from './components/DocumentViewer';
 
 export default function App() {
-    const [analysisData, setAnalysisData] = useState<AnalyzeResponse | null>(null);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [report, setReport] = useState<AnalyzeResponse | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
 
-    const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
+    async function upload(event: React.ChangeEvent<HTMLInputElement>) {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = '';
         if (!file) return;
-
-        setError(null);
-        setAnalysisData(null);
-        setIsAnalyzing(true);
-
+        setError('');
+        setReport(null);
+        setBusy(true);
         try {
-            const data = await analyzeDocument(file);
-            setAnalysisData(data);
+            setReport(await analyzeDocument(file));
         } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : "An unexpected API error occurred.";
-            setError(errorMessage);
-            console.error("Pipeline failed:", err);
+            setError(err instanceof Error ? err.message : 'Unable to analyze PDF.');
         } finally {
-            setIsAnalyzing(false);
-            event.target.value = '';
+            setBusy(false);
         }
-    };
+    }
 
-    const plagiarizedCount = analysisData?.results.filter(c => c.is_plagiarized).length || 0;
-
-    return (
-        <div style={{ padding: '40px 20px', maxWidth: '1100px', margin: '0 auto' }}>
-            
-            {/* Header & Controls Panel */}
-            <div className="terminal-panel" style={{ padding: '40px', marginBottom: '32px' }}>
-                <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-                    <h1 style={{ fontSize: '32px', margin: '0 0 12px 0', fontWeight: 700, letterSpacing: '-0.5px' }}>
-                        SEMANTIC PLAGIARISM ENGINE
-                    </h1>
-                    <p style={{ color: 'var(--text-muted)', margin: 0, fontFamily: 'Fira Code, monospace', fontSize: '14px' }}>
-                        [ SBERT VECTOR RETRIEVAL & LLM ARBITRATION PIPELINE ]
-                    </p>
-                </div>
-                
-                <div className="file-input-wrapper">
-                    <button className="upload-btn" disabled={isAnalyzing}>
-                        {isAnalyzing ? '> EXECUTING PIPELINE...' : '> INGEST PDF DOCUMENT'}
-                    </button>
-                    <input type="file" accept=".pdf" onChange={handleFileUpload} disabled={isAnalyzing} />
-                </div>
-                
-                {isAnalyzing && (
-                    <div className="pulse-loader" style={{ marginTop: '24px', textAlign: 'center', fontSize: '14px' }}>
-                        FAISS MATCHING & GEMINI ARBITRATION IN PROGRESS_
-                    </div>
-                )}
-                
-                {error && (
-                    <div style={{ marginTop: '24px', padding: '16px', backgroundColor: 'rgba(255, 51, 102, 0.1)', color: 'var(--accent-red)', border: '1px solid var(--accent-red)', fontFamily: 'Fira Code, monospace', fontSize: '14px' }}>
-                        [ERROR]: {error}
-                    </div>
-                )}
+    const matches = report?.results.filter(c => c.is_plagiarized) ?? [];
+    const pending = report?.results.filter(c => c.is_plagiarized === null) ?? [];
+    return <main>
+        <header><span>DOCUMENT REVIEW</span><span>PDF / ENGLISH</span></header>
+        <h1>Semantic comparison</h1>
+        <p>Compare a PDF with the indexed collection. Similarity alone does not prove plagiarism.</p>
+        <label className="upload">
+            {busy ? 'Comparing passages…' : report ? 'Compare another PDF' : 'Select a PDF to compare'}
+            <input aria-label="Upload PDF" type="file" accept=".pdf" onChange={upload} disabled={busy} />
+        </label>
+        <small>When Gemini is enabled, Google receives borderline passages and their closest sources. Only upload text you have permission to share.</small>
+        {error && <p role="alert">{error}</p>}
+        {report && <section aria-live="polite">
+            <div className="metrics">
+                <div><strong>{report.total_chunks}</strong>Passages</div>
+                <div><strong className="match">{matches.length}</strong>Matches</div>
+                <div><strong className="pending">{pending.length}</strong>Unverified</div>
             </div>
-
-            {/* Results Summary Panel */}
-            {analysisData && !isAnalyzing && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
-                    <div className="terminal-panel" style={{ padding: '32px', textAlign: 'center' }}>
-                        <div className="metric-value" style={{ color: 'var(--accent-cyan)' }}>
-                            {analysisData.total_chunks}
-                        </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', fontFamily: 'Fira Code, monospace', marginTop: '12px' }}>
-                            TOTAL VECTORS ANALYZED
-                        </div>
-                    </div>
-                    <div className="terminal-panel" style={{ padding: '32px', textAlign: 'center' }}>
-                        <div className="metric-value" style={{ color: plagiarizedCount > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
-                            {plagiarizedCount}
-                        </div>
-                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', fontFamily: 'Fira Code, monospace', marginTop: '12px' }}>
-                            SEMANTIC MATCHES DETECTED
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Document Viewer */}
-            {analysisData && !isAnalyzing && (
-                <div className="terminal-panel" style={{ padding: '40px' }}>
-                    <h2 style={{ margin: '0 0 32px 0', fontSize: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '16px', fontFamily: 'Fira Code, monospace', color: 'var(--accent-cyan)' }}>
-                        <span style={{ opacity: 0.5 }}>//</span> DOCUMENT_OUTPUT
-                    </h2>
-                    <DocumentViewer rawText={analysisData.raw_text} chunks={analysisData.results} />
-                </div>
-            )}
-        </div>
-    );
+            {pending.length > 0 && <aside>
+                <b>Review incomplete</b>
+                <p>Gemini was unavailable or the request limit was reached. Review these passages manually.</p>
+                {pending.map(c => <details key={c.chunk_index}>
+                    <summary>Passage {c.chunk_index + 1}</summary>{c.chunk_text}
+                </details>)}
+            </aside>}
+            <article>
+                <h2>Uploaded text</h2>
+                <DocumentViewer rawText={report.raw_text} chunks={report.results} />
+            </article>
+            {matches.map(c => c.matched_source && <article key={c.chunk_index}>
+                <h2>Closest source for passage {c.chunk_index + 1}</h2>
+                {c.matched_source.text}
+                <small>Source {c.matched_source.doc_uuid} · Squared L2 distance {c.matched_source.l2_distance.toFixed(3)}</small>
+            </article>)}
+        </section>}
+    </main>;
 }

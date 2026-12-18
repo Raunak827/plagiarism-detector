@@ -32,13 +32,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({ rawText, chunks 
 
     const renderHighlightedText = () => {
         const nodes: React.ReactNode[] = [];
+        const chars = Array.from(rawText);
         let cursor = 0;
 
         mergedIntervals.forEach(([start, end]) => {
             if (cursor < start) {
                 nodes.push(
                     <span key={`text-${cursor}`}>
-                        {rawText.slice(cursor, start)}
+                        {chars.slice(cursor, start).join("")}
                     </span>
                 );
             }
@@ -49,16 +50,16 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({ rawText, chunks 
                     className="plagiarism-highlight"
                     title="Matched via SBERT Vector Proximity / LLM Arbiter"
                 >
-                    {rawText.slice(start, end)}
+                    {chars.slice(start, end).join("")}
                 </mark>
             );
             cursor = end;
         });
 
-        if (cursor < rawText.length) {
+        if (cursor < chars.length) {
             nodes.push(
                 <span key={`text-${cursor}`}>
-                    {rawText.slice(cursor)}
+                    {chars.slice(cursor).join("")}
                 </span>
             );
         }

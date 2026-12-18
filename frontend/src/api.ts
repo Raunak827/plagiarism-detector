@@ -13,12 +13,12 @@ export interface AnalyzedChunk {
     start_char: number;
     end_char: number;
     chunk_text: string;
-    is_plagiarized: boolean;
+    is_plagiarized: boolean | null;
     matched_source: MatchedSource | null;
 }
 
 export interface AnalyzeResponse {
-    status: string;
+    status: 'Partial' | 'Complete';
     total_chunks: number;
     raw_text: string;
     results: AnalyzedChunk[];
@@ -26,9 +26,8 @@ export interface AnalyzeResponse {
 
 // --- Singleton Client ---
 const apiClient = axios.create({
-    baseURL: 'http://localhost:8000',
-    // Extended timeout to 30 seconds to account for synchronous SBERT batching overhead
-    timeout: 30000, 
+    baseURL: import.meta.env.VITE_API_URL || '/api',
+    timeout: 120000,
 });
 
 // --- Service Methods ---
@@ -45,8 +44,11 @@ export const analyzeDocument = async (file: File): Promise<AnalyzeResponse> => {
         return response.data;
     } catch (error) {
         if (axios.isAxiosError(error)) {
-            console.error("API Request Failed:", error.response?.data || error.message);
-            throw new Error(error.response?.data?.detail || "Network connection to backend failed.");
+            const detail = error.response?.data?.detail;
+            const fallback = error.response?.status === 413
+                ? 'PDF exceeds the upload size limit.'
+                : 'Unable to complete analysis. Please try again.';
+            throw new Error(typeof detail === 'string' ? detail : fallback, { cause: error });
         }
         throw error;
     }
