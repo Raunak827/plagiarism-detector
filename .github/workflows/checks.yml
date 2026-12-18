@@ -1,0 +1,28 @@
+name: Local stack checks
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      POSTGRES_PASSWORD: disposable-ci-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run lint && npm run build
+        working-directory: frontend
+      - run: docker compose config --quiet && docker compose up --build -d
+      - run: |
+          curl -fsS --retry 12 --retry-connrefused http://127.0.0.1:5173/api/health
+          curl -fsS -F file=@backend/sample_paper.pdf http://127.0.0.1:5173/api/analyze | jq -e '.results[0].is_plagiarized == true'
+      - run: |
+          docker compose run --rm -T --no-deps -v "$PWD/backend/tests:/app/tests:ro" backend sh -ec '
+            pip install --user pytest
+            export TEST_DATABASE_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@db/$POSTGRES_DB"
+            python -m pytest -q tests'
+      - if: always()
+        run: docker compose down

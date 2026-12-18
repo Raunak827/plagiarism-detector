@@ -1,0 +1,55 @@
+x-db: &db
+  POSTGRES_USER: ${POSTGRES_USER:-detector_admin}
+  POSTGRES_DB: ${POSTGRES_DB:-plagiarism_db}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+services:
+  db:
+    image: postgres:16-alpine
+    environment: *db
+    volumes:
+      - corpus:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  index:
+    build: ./backend
+    environment:
+      <<: *db
+      POSTGRES_HOST: db
+      MAX_PDF_MB: ${MAX_PDF_MB:-10}
+    command: ["python", "build_index.py"]
+    depends_on:
+      db:
+        condition: service_healthy
+  backend:
+    build: ./backend
+    environment:
+      <<: *db
+      POSTGRES_HOST: db
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      MAX_PDF_MB: ${MAX_PDF_MB:-10}
+    depends_on:
+      index:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:${APP_PORT:-5173}:8080"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+volumes:
+  corpus:
