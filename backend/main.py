@@ -9,7 +9,7 @@ import httpx2
 import faiss
 import numpy as np
 import psycopg2
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from google import genai
@@ -174,7 +174,7 @@ def compare(data, state):
 
 
 @app.post("/analyze")
-def analyze_document(file: UploadFile):
+def analyze_document(file: UploadFile, request: Request):
     if not (file.filename or "").lower().endswith(".pdf") or file.content_type not in (
         "application/pdf", "application/octet-stream"
     ):
@@ -185,7 +185,11 @@ def analyze_document(file: UploadFile):
         data = file.file.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise HTTPException(413, f"PDF exceeds {MAX_BYTES // 1048576} MiB.")
-        return compare(extract_and_chunk_pdf(data), app.state)
+        parsed = extract_and_chunk_pdf(data)
+        # Only the authenticated Render wrapper supplies this quota.
+        if hasattr(request.state, "quota"):
+            request.state.quota.remaining(request.state.account, consume=True)
+        return compare(parsed, app.state)
     except InvalidPDF as exc:
         raise HTTPException(400, str(exc)) from exc
     except HTTPException:

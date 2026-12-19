@@ -3,7 +3,7 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
-RUN npm run build
+RUN VITE_HOSTED=true npm run build
 
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
@@ -16,6 +16,7 @@ COPY backend/render_download.py .
 RUN python render_download.py
 FROM runtime
 COPY --from=ui /app/dist ./dist
-COPY backend/main.py backend/build_index.py backend/config.py backend/ingestion.py backend/render_app.py backend/sample_paper.pdf ./
+RUN pip install --no-cache-dir itsdangerous==2.2.0 "google-auth[requests]>=2.56,<3"
+COPY backend/hosted_auth.py backend/login.html backend/main.py backend/build_index.py backend/config.py backend/ingestion.py backend/render_app.py backend/sample_paper.pdf ./
 USER app
 CMD ["sh", "-c", "exec uvicorn render_app:site --host 0.0.0.0 --port ${PORT:-10000}"]

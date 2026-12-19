@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Semantic comparison</title>
+<style>
+body{background:#0b121b;color:#e2ebf6;font:16px/1.55 system-ui;margin:0;display:grid;place-items:center;min-height:100vh}
+main{width:min(86vw,460px);padding:3rem 0}small{color:#62e1d3;letter-spacing:.12em;font:bold 12px monospace}
+h1{letter-spacing:-.035em;line-height:1.15}p{color:#bfcfe2;margin-bottom:24px}footer{font-size:14px;color:#abbcd0;margin-top:26px}
+</style>
+<main data-client="{{client}}" data-nonce="{{nonce}}">
+<small>DOCUMENT REVIEW</small>
+<h1>Semantic comparison</h1>
+<p>Compare English PDFs with the sample paper. Sign in with Google to review up to {{limit}} PDFs per day. Your allowance resets at midnight UTC.</p>
+<div id="signin"></div>
+<div role="alert" id="message"></div>
+<footer>We keep a pseudonymous account identifier, date and upload count. Uploaded PDFs are not saved. Gemini may receive borderline passages and matching source text. Only upload material you may share.</footer>
+</main>
+<script>
+function initialize(){
+ const {client,nonce}=document.querySelector('main').dataset;
+ google.accounts.id.initialize({client_id:client,nonce,auto_select:false,callback:async ({credential})=>{
+  try {
+   const result=await fetch('/auth/google',{method:'POST',headers:{'Content-Type':'application/json','X-Review':'1'},body:JSON.stringify({credential})});
+   if(result.ok){location.replace('/');return}
+  } catch {}
+  document.querySelector('#message').textContent='Sign-in failed. Reload the page and try again.';
+ }});
+ google.accounts.id.renderButton(document.querySelector('#signin'),{theme:'outline',size:'large'});
+}
+</script>
+<script async src="https://accounts.google.com/gsi/client" onload="initialize()" onerror="document.querySelector('#message').textContent='Google sign-in is unavailable. Please reload.'"></script>
+</html>

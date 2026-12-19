@@ -1,12 +1,9 @@
 """Single-service Render demo with a read-only, in-memory reference corpus."""
-import base64
 from contextlib import asynccontextmanager
-import os
-import secrets
 from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import FastAPI
-from fastapi.responses import PlainTextResponse
+from hosted_auth import install
 from fastapi.staticfiles import StaticFiles
 import numpy as np
 import onnxruntime as ort
@@ -61,10 +58,6 @@ class SampleCorpus:
 
 @asynccontextmanager
 async def startup(site):
-    password = os.environ["REVIEW_PASSWORD"]
-    if len(password) < 16:
-        raise RuntimeError("Set REVIEW_PASSWORD to at least 16 characters")
-    site.state.auth = b"Basic " + base64.b64encode(("review:" + password).encode())
     app.state.model = MiniLM()
     app.state.corpus = SampleCorpus(app.state.model)
     async with review_client(app):
@@ -74,20 +67,7 @@ async def startup(site):
 site = FastAPI(lifespan=startup, docs_url=None, redoc_url=None, openapi_url=None)
 
 
-@site.middleware("http")
-async def authenticate(request, call_next):
-    if request.url.path == "/healthz" and request.method in ("HEAD", "GET"):
-        return PlainTextResponse("ready")
-    auth = request.headers.get("authorization", "").encode()
-    if not secrets.compare_digest(auth, site.state.auth):
-        return PlainTextResponse("Sign in required", 401,
-                                 headers={"WWW-Authenticate": 'Basic realm="Document review"'})
-    if request.method == "POST" and request.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
-        return PlainTextResponse("Cross-origin upload blocked", 403)
-    response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["X-Frame-Options"] = "DENY"
-    return response
+install(site)
 
 
 @site.get("/api/health")

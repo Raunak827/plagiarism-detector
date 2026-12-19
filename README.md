@@ -1,6 +1,6 @@
 # Semantic PDF comparison
 
-[**Live Demo**](https://raunak-plagiarism-detector-8ajk.onrender.com/) · Sign-in required. Contact the repository owner for access.
+[**Live Demo**](https://raunak-plagiarism-detector-8ajk.onrender.com/) · Sign-in required. See [hosted access and daily limits](RENDER.md#google-sign-in-and-daily-limits).
 
 Compare an English PDF with a collection of indexed documents. The report highlights similar passages, shows their closest sources, and lists passages that still need review. It searches only the local corpus. It does not search the web, check citations, or establish authorship.
 

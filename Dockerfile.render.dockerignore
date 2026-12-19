@@ -12,3 +12,4 @@ backend/*
 !backend/*.py
 !backend/requirements.txt
 !backend/sample_paper.pdf
+!backend/login.html

@@ -29,3 +29,7 @@ summary { cursor: pointer }
   .metrics div { padding: 10px; font-size: 12px }
   .metrics { gap: 6px }
 }
+.account { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:18px 0; color:var(--cyan); font-size:14px }
+.account button { background:transparent; font:inherit; color:inherit; border:1px solid #476072; border-radius:6px; padding:6px 12px; cursor:pointer }
+.upload:has(input:disabled) { opacity:.65 }
+.upload input:disabled { cursor:not-allowed }
