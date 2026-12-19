@@ -39,6 +39,7 @@ export const analyzeDocument = async (file: File): Promise<AnalyzeResponse> => {
         const response = await apiClient.post<AnalyzeResponse>('/analyze', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data',
+                ...(import.meta.env.VITE_HOSTED ? { 'X-Review': '1' } : {}),
             },
         });
         return response.data;
